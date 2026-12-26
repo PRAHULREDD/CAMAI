@@ -20,29 +20,35 @@ def files(path, road, limit, lane):
     """Where the result for exactly this video, road and code is kept."""
     pieces = sorted(path.glob("*.ts")) if path.is_dir() else [path]
     key = [MODEL, road, limit, lane, Path(core.__file__).stat().st_mtime_ns,
-           [(p.name, p.stat().st_size) for p in pieces]]
+           [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in pieces]]
     stem = core.DATA / "cache" / f"smooth_{hashlib.md5(json.dumps(key).encode()).hexdigest()}"
     return stem.with_suffix(".mp4"), stem.with_suffix(".json")
 
 
 def load(path, road, limit, lane):
-    """(film, rows, hits, vehicles seen), or None if not made yet."""
+    """(film, rows, hits, vehicles seen, in database), or None if not made yet."""
     film, data = files(path, road, limit, lane)
     if not (film.exists() and data.exists()):
         return None
     saved = json.loads(data.read_text())
     hits = [(row, cv2.imdecode(np.frombuffer(base64.b64decode(jpg), np.uint8), 1))
             for row, jpg in saved["hits"]]
-    return film, saved["rows"], hits, saved["seen"]
+    return film, saved["rows"], hits, saved["seen"], saved["stored"]
 
 
-def save(path, road, limit, lane, part, rows, hits, seen):
+def save(path, road, limit, lane, part, rows, hits, seen, stored):
     film, data = files(path, road, limit, lane)
     part.replace(film)
     packed = [(row, base64.b64encode(cv2.imencode(".jpg", pic)[1]).decode())
               for row, pic in hits]
-    data.write_text(json.dumps({"rows": rows, "hits": packed, "seen": seen}))
+    data.write_text(json.dumps({"rows": rows, "hits": packed, "seen": seen, "stored": stored}))
     return film
+
+
+def mark_stored(path, road, limit, lane):
+    """The over-limit vehicles of this result are now in the database."""
+    data = files(path, road, limit, lane)[1]
+    data.write_text(json.dumps({**json.loads(data.read_text()), "stored": True}))
 
 
 def writer(picture, fps):

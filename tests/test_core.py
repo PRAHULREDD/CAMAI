@@ -34,6 +34,40 @@ class Speed(unittest.TestCase):
         self.assertTrue(row["over"])
         self.assertEqual(tracks, {})
 
+    def test_vehicle_hidden_for_a_moment_is_reported_once(self):
+        class Values(list):  # stands in for the detector's tensors
+            def int(self):
+                return self
+
+            def tolist(self):
+                return list(self)
+
+        look = iter(range(90))
+
+        def detect(img, **_):
+            t = next(look) / 12
+            there = t < 5.5 and not 2 <= t < 3.5  # behind a truck for 1.5 s
+            y = 450 + 70 * t
+            boxes = mock.Mock(id=Values([7]) if there else None,
+                              xyxy=Values([[450, y - 50, 550, y]]))
+            return [mock.Mock(boxes=boxes)]
+
+        road = {"size": [1000, 1000], "width": 10, "length": 100,
+                "picture": [[400, 100], [600, 100], [900, 900], [100, 900]]}
+        picture = np.zeros((1000, 1000, 3), np.uint8)
+        video = [(lambda: picture.copy(), 12)] * 90
+        with mock.patch.object(core, "load_model", lambda _: mock.Mock(track=detect)), \
+             mock.patch.object(core, "frames", lambda _: video), \
+             mock.patch.object(core, "shrink", lambda p: p):
+            rows = [row for _, done, _ in core.run("x", road, live=False) for row, _ in done]
+        self.assertEqual([row["vehicle"] for row in rows], [7])
+
+    def test_new_video_of_the_same_size_replaces_the_old(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(core, "DATA", Path(folder)):
+            core.add_video("a.mp4", b"old!")
+            core.add_video("a.mp4", b"new!")
+            self.assertEqual((Path(folder) / "videos" / "a.mp4").read_bytes(), b"new!")
+
     def test_clicks_in_any_order_give_the_same_road(self):
         road = [[40, 10], [60, 10], [90, 80], [10, 80]]  # far left first
         for clicks in (road, road[::-1], [road[2], road[0], road[3], road[1]]):

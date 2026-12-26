@@ -1,10 +1,13 @@
 """Compare measured speeds with true speeds.
 
-python evaluate.py report.csv truth.csv
-truth.csv has two columns: vehicle,true_kmh
+python tools/evaluate.py REPORT.csv truth.csv
+
+REPORT.csv  "Download speeds (CSV)" button in the app, saved in Downloads
+truth.csv   you write it, two columns: vehicle,true_kmh
 """
 import csv
 import sys
+from pathlib import Path
 
 
 def errors(measured, truth):
@@ -23,6 +26,10 @@ def read(path, column):
 
 
 if __name__ == "__main__":
+    files = sys.argv[1:]
+    if len(files) != 2 or not all(Path(f).exists() for f in files):
+        missing = [f for f in files if not Path(f).exists()]
+        sys.exit(__doc__ + (f"\nNot found: {', '.join(missing)}" if missing else ""))
     n, missed, kmh, percent = errors(read(sys.argv[1], "kmh"), read(sys.argv[2], "true_kmh"))
     if not n:
         sys.exit("No vehicle numbers in common.")

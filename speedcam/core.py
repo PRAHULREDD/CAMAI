@@ -15,6 +15,8 @@ VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck
 FAR = 0.35  # ignore the far third of the road: tiny boxes, large error
 MIN_SECONDS = 1.0
 MIN_METRES = 5.0
+# ByteTrack can give a hidden vehicle its old number for 30 looks (track_buffer)
+TRACKER_MEMORY = 31
 
 
 TYPES = (".mp4", ".mov", ".avi", ".mkv")
@@ -53,7 +55,7 @@ def add_video(name, data):
     name = Path(name).name
     name = Path(name).stem + Path(name).suffix.lower()
     target = DATA / "videos" / name
-    if not target.exists() or target.stat().st_size != len(data):
+    if not target.exists() or target.read_bytes() != data:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         if load_roads().get(name):
@@ -91,7 +93,8 @@ def shrink(path):
     cap = cv2.VideoCapture(str(path))
     width, height = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
     fps = cap.get(cv2.CAP_PROP_FPS) or 25
-    small = DATA / "cache" / f"{path.stem}_{path.stat().st_size}.mp4"
+    info = path.stat()  # a replaced video gets a new copy, even at the same size
+    small = DATA / "cache" / f"{path.stem}_{info.st_size}_{info.st_mtime_ns}.mp4"
     if width <= WIDTH or small.exists():
         cap.release()
         return small if small.exists() else path
@@ -190,6 +193,7 @@ def run(path, road, device="cpu", limit=100, lane=None, live=True, name="yolo11n
     """
     model = load_model(name)  # fresh each run, so vehicle numbers restart
     tracks, seen, speeds_so_far = {}, set(), {}
+    last_look, looks = {}, 0  # vehicle -> latest look the tracker had it
     outline = matrix = None
     top = 0
     step = start = None
@@ -215,6 +219,8 @@ def run(path, road, device="cpu", limit=100, lane=None, live=True, name="yolo11n
         # show the marked road, so a bad marking is seen at once
         cv2.polylines(img, [outline.astype(int)], True, (0, 255, 255), 1)
         ids = boxes.id.int().tolist() if boxes.id is not None else []
+        looks += 1
+        last_look.update(dict.fromkeys(ids, looks))
         for box, vid in zip(boxes.xyxy.tolist() if ids else [], ids):
             x1, y1, x2, y2 = (int(v) for v in np.add(box, (0, top, 0, top)))
             foot = ((x1 + x2) / 2, float(y2))  # where it touches the road
@@ -249,8 +255,8 @@ def run(path, road, device="cpu", limit=100, lane=None, live=True, name="yolo11n
                         size, colour, max(1, int(2 * size)))
         if start is None:  # the first look includes model warm-up
             start = time.monotonic() - now
-        # a vehicle unseen for a second has left: decide its speed once
-        gone = [v for v, t in tracks.items() if now - t.times[-1] > 1.0]
+        # decide a speed only when the tracker has forgotten the vehicle: once each
+        gone = [v for v in tracks if looks - last_look[v] > TRACKER_MEMORY]
         yield img, finish(tracks, gone, limit), len(seen)
     if step:
         yield None, finish(tracks, list(tracks), limit), len(seen)

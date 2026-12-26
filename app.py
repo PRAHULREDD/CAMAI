@@ -157,10 +157,14 @@ def run_live():
 
 
 def run_smooth():
-    # an earlier result plays at once; it was saved to the database when made
+    # an earlier result plays at once
     done = smooth.load(videos[name], road, limit, lane)
     if done:
-        film, rows, hits, seen = done
+        film, rows, hits, seen, stored = done
+        if keep and not stored:  # it was made with saving switched off
+            for row, picture in hits:
+                store.save(name, row, limit, picture)
+            smooth.mark_stored(videos[name], road, limit, lane)
         return {"rows": rows, "hits": hits, "seen": seen, "fps": None, "film": str(film)}
     rows, hits, looks, seen, out = [], [], 0, 0, None
     rate, total = core.video_info(videos[name])
@@ -191,7 +195,7 @@ def run_smooth():
         return None
     out.close()
     fps = looks / max(time.monotonic() - began, 0.001)
-    film = smooth.save(videos[name], road, limit, lane, part, rows, hits, seen)
+    film = smooth.save(videos[name], road, limit, lane, part, rows, hits, seen, keep)
     return {"rows": rows, "hits": hits, "seen": seen, "fps": fps, "film": str(film)}
 
 

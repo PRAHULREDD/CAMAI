@@ -74,7 +74,7 @@ This replays a recording a few minutes old. It is not frame-by-frame live.
 Over-limit vehicles go to `data/violations.db` (SQLite, built into Python) and
 their small pictures to `data/hits/`. No account, key or internet needed. The
 page shows the latest 200 with their pictures. Replaying a saved **Smooth**
-result does not add the same vehicles again.
+result adds its vehicles only if they were not saved before.
 
 ## Folders
 
@@ -88,9 +88,14 @@ data/         videos, models, cache, database (not in Git, except roads.json)
 
 ## Accuracy
 
-Press **Download speeds (CSV)** in the app, write the true speeds in
-`truth.csv` (`vehicle,true_kmh`), then
-`python tools\evaluate.py report.csv truth.csv`.
+Press **Download speeds (CSV)** in the app. The file lands in Downloads, named
+after the video. Write the true speeds in `truth.csv` (`vehicle,true_kmh`), then:
+
+```powershell
+python tools\evaluate.py "$HOME\Downloads\vehicles.mp4.csv" truth.csv
+```
+
+The numbers below are a preliminary check, not proof of accuracy.
 
 | Measure | Result |
 |---|---|
