@@ -1,0 +1,6 @@
+data/*
+!data/roads.json
+_old/
+venv/
+__pycache__/
+*.csv

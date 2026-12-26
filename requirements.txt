@@ -1,0 +1,7 @@
+ultralytics==8.4.254
+lap==0.5.14
+openvino==2026.5.1
+opencv-python==5.0.0.93
+streamlit==1.69.0
+streamlit-image-coordinates==0.4.1
+imageio-ffmpeg==0.6.0
