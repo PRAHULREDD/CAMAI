@@ -28,40 +28,21 @@ same video and settings then play at once.
 ## Your own video
 
 Add it in the sidebar, click 4 road corners, type the real width and length,
-press Save road. The camera must stand still and the road must be flat and
+press Save road. If you know the dash spacing of the road, click two dash
+starts after the 4 corners and count the dashes between: the app works out the
+length. Grid lines show the result on the road. The camera must stand still and the road must be flat and
 straight. Only vehicles coming toward the camera are measured. **Mark road
 again** redoes it.
 
-### Optional: let an AI assistant suggest the marking
+### Optional: let an AI assistant suggest the points
 
-Save one frame (VLC: Video > Take Snapshot), upload it to Claude or another
-assistant that reads images, and send this prompt. Fill in the two blanks.
+On the marking screen, open **Let an AI assistant suggest the points**. Download
+the frame, give it to Claude with the prompt shown there and paste the reply
+back. The assistant gives pixel points and a dash count only; the app works out
+the length. Its points are approximate, so check them on the picture and click
+again if they miss. You still type the width and the dash spacing.
 
-```text
-This is one frame from a fixed traffic camera. Video file name: ______.
-Country and road, if known: ______.
-I need a road marking for a speed estimation app.
-
-1. Give the image size in pixels.
-2. Pick 4 corners of a flat, straight stretch where vehicles drive TOWARD the
-   camera, on the painted edge lines. Order: far left, far right, near right,
-   near left. The two far points are level with each other, and so are the two
-   near points. Near points are as low in the frame as the lines allow.
-3. Estimate the real width and length of that area in metres. Show what you
-   counted (lane widths, dash cycles, roadside posts) and which standard you
-   assumed. If nothing in the picture gives a scale, say so. Do not guess.
-4. Reply with JSON only after the explanation, in this exact shape:
-{"FILE_NAME": {"size": [W, H], "picture": [[x,y],[x,y],[x,y],[x,y]],
-               "width": 0.0, "length": 0.0}}
-```
-
-Add the entry to `data/roads.json` beside the ones already there, then check:
-
-- The yellow outline sits on the lane lines. If not, use **Mark road again**.
-- The length is an estimate. Speeds scale with it, so check it on a map or
-  against timed vehicles before quoting any km/h.
-- The frame shows number plates and may show faces. Blur them before uploading
-  to an outside service.
+The frame shows number plates and may show faces. Blur them before uploading.
 
 ## Live camera (Caltrans)
 

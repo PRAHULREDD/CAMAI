@@ -76,6 +76,21 @@ class Speed(unittest.TestCase):
         dent = [[0, 0], [100, 0], [50, 10], [50, 90]]  # one point inside the others
         self.assertFalse(usable(order_points(dent), 100, 100))
 
+    def test_length_from_dashes(self):
+        square = order_points([[0, 0], [100, 0], [100, 100], [0, 100]])
+        # points 60% of the area apart with 2 dash cycles of 15 m between them
+        self.assertAlmostEqual(core.length_from_dashes(square, (5, 20), (5, 80), 2, 15), 50, places=3)
+        self.assertIsNone(core.length_from_dashes(square, (5, 20), (9, 21), 2, 15))
+
+    def test_ai_reply(self):
+        reply = ('Here:\n```json\n{"corners": [[1,2],[3,2],[9,8],[0,8]], '
+                 '"dashes": [[2,7],[2,3]], "dash_count": 4}\n```')
+        points, count = core.parse_marking(reply, 10, 10)
+        self.assertEqual((len(points), points[0], count), (6, (1.0, 2.0), 4))
+        for bad in ("no idea", reply.replace("[9,8]", "[90,8]"), reply.replace("[0,8]", "[0]")):
+            with self.assertRaises(ValueError):
+                core.parse_marking(bad, 10, 10)
+
     def test_saved_vehicle_comes_back_with_its_picture(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(core, "DATA", Path(folder)):
             store.save("a.mp4", {"vehicle": 3, "kmh": 120.5}, 100, np.zeros((8, 8, 3), np.uint8))

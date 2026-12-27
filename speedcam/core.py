@@ -50,6 +50,51 @@ def usable(corners, width, height):
             and cv2.contourArea(corners) > 0.01 * width * height)
 
 
+def _unit_road(corners):
+    """Picture-to-road matrix where the marked area is 1 wide and 1 long."""
+    return cv2.getPerspectiveTransform(corners, np.float32([(0, 0), (1, 0), (1, 1), (0, 1)]))
+
+
+def length_from_dashes(corners, a, b, cycles, cycle_m):
+    """Length of the marked area, from two dash starts and the dashes between.
+
+    None when the two points are too close along the road to tell.
+    """
+    ya, yb = cv2.perspectiveTransform(np.float32([[a, b]]), _unit_road(corners))[0][:, 1]
+    share = abs(float(ya - yb))
+    return cycles * cycle_m / share if share > 0.05 else None
+
+
+def grid_lines(corners, length, step):
+    """Picture lines across the road, one every `step` metres from the far end."""
+    back = np.linalg.inv(_unit_road(corners))
+    return [cv2.perspectiveTransform(np.float32([[(0, d / length), (1, d / length)]]), back)[0]
+            for d in np.arange(step, length, step)]
+
+
+def parse_marking(text, width, height):
+    """(points, dash count) from an AI reply. Points are in a width x height picture.
+
+    Four corners, then two dash starts if it found dashes. ValueError says what
+    is wrong.
+    """
+    found = text[text.find("{"):text.rfind("}") + 1]
+    try:
+        reply = json.loads(found)
+        corners = [(float(x), float(y)) for x, y in reply["corners"]]
+        dashes = [(float(x), float(y)) for x, y in reply.get("dashes") or []]
+        count = int(reply["dash_count"]) if dashes else None
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("No marking found. Paste the whole reply with its JSON.") from None
+    if len(corners) != 4 or len(dashes) not in (0, 2):
+        raise ValueError("The reply needs 4 corners and either 2 dash points or none.")
+    if not all(0 <= x <= width and 0 <= y <= height for x, y in corners + dashes):
+        raise ValueError(f"Some points are outside the {width} x {height} picture.")
+    if dashes and not 1 <= count <= 100:
+        raise ValueError("The dash count must be from 1 to 100.")
+    return corners + dashes, count
+
+
 def add_video(name, data):
     """Keep an uploaded video. Returns the name it is listed under."""
     name = Path(name).name
