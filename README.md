@@ -80,21 +80,23 @@ The numbers below are a preliminary check, not proof of accuracy.
 
 | Measure | Result |
 |---|---|
-| Mean speed error, one highway clip, 6 vehicles | 13.0 km/h (11.6%), app reads high |
+| Mean difference from timed speeds, one highway clip, 6 vehicles | 1.2 km/h (1.1%) with road length from lane dashes |
+| Same clip, road length typed by hand | 13.0 km/h (11.6%) |
 | Live, frames per second on i5-1135G7, no GPU | about 12 |
 
 | Vehicle | App, km/h | Timed from lane dashes, km/h |
 |---|---|---|
-| truck | 105.7 | 90.8 |
-| car | 157.8 | 139.9 |
-| car | 142.9 | 129.8 |
-| truck | 99.8 | 90.7 |
-| car | 134.7 | 120.0 |
-| car | 110.7 | 102.5 |
+| truck | 91.4 | 90.8 |
+| car | 142.7 | 139.9 |
+| car | 130.1 | 129.8 |
+| truck | 90.1 | 90.7 |
+| car | 121.8 | 120.0 |
+| car | 101.1 | 102.5 |
 
-The timed speeds are not radar. They assume an 18 m dash cycle, and the frames
-were read with the same kind of detector. All six errors have the same sign,
-which points to the road length typed during marking.
+**Read this before quoting the 1.2.** The timed speeds are not radar. The app and
+the timing both assume the same 18 m dash cycle, so the result shows that the
+app agrees with careful hand timing, not that either is the true speed. If the
+real dash cycle differs, both are wrong by the same share.
 
 Tests: `python -m unittest discover tests`
 
