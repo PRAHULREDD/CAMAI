@@ -3,6 +3,11 @@
 Finds vehicles coming toward the camera, estimates their speed, and saves
 over-limit ones to a database. Runs on a laptop without an NVIDIA card.
 
+![Demo: vehicles boxed with their speed, red when over the limit](docs/demo.gif)
+
+*Smooth mode output on Roboflow's sample highway video. Number plates blurred for
+this page.*
+
 ```
 video -> detect (YOLO11n live, YOLO26s smooth, OpenVINO) -> track (ByteTrack) -> road metres (homography)
       -> one speed per vehicle -> CSV, and SQLite when over limit
@@ -10,13 +15,33 @@ video -> detect (YOLO11n live, YOLO26s smooth, OpenVINO) -> track (ByteTrack) ->
 
 ## Setup (Windows PowerShell)
 
+Needs [Python 3.13](https://www.python.org/downloads/) (64-bit) and
+[Git](https://git-scm.com/downloads). No GPU.
+
 ```powershell
+git clone https://github.com/PRAHULREDD/CAMAI.git
+cd CAMAI
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 curl.exe -L --create-dirs -o data\videos\vehicles.mp4 https://media.roboflow.com/supervision/video-examples/vehicles.mp4
 python -m streamlit run app.py --theme.base dark
 ```
+
+Open <http://localhost:8501>, choose `vehicles.mp4`, press **Smooth**. Its road
+is already marked.
+
+On Linux or macOS, activate with `source venv/bin/activate`, use `curl` and `/` in
+paths. The app was built on Windows and has not been tried on macOS.
+
+If something fails:
+
+| Message | Fix |
+|---|---|
+| `running scripts is disabled on this system` | `Set-ExecutionPolicy -Scope Process RemoteSigned`, then activate again |
+| `No matching distribution found` | Check `python --version` says 3.13 |
+| `streamlit` is not recognized | Activate the venv, and start with `python -m streamlit` |
+| `Add a video` on the page | The `curl.exe` line did not finish. Run it again from the `CAMAI` folder |
 
 The first run of each mode downloads its model, so it needs internet once.
 

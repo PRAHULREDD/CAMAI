@@ -4,3 +4,8 @@ _old/
 venv/
 __pycache__/
 *.csv
+# videos and pictures of real vehicles stay on this computer
+*.mp4
+*.mov
+*.avi
+*.mkv
